@@ -1,0 +1,6 @@
+.tools/
+*-TPC-H-Tool.zip
+target/
+data/
+tmp/
+.DS_Store
