@@ -54,7 +54,13 @@ This legacy prototype runs 76,700 `SF=0.01` updates through one Flink operator a
 ./mvnw -q compile exec:exec -Dmain.class=hk.ust.zhibo.q10.PartitionedQ10Job
 ```
 
-This pipeline partitions the three joins by `nationKey`, `customerKey`, and `orderKey` and uses Flink keyed state. At parallelism 1, 2, and 4 it checks insertion Top 20 against DuckDB and compares the entire final revenue map for a mixed deletion/reinsertion workload with the single-state implementation. Delete events in this replay carry the old row so they can be routed by foreign key.
+This pipeline partitions the three joins by `nationKey`, `customerKey`, and `orderKey` and uses Flink keyed state. At parallelism 1, 2, 4, and 8 it checks insertion Top 20 against DuckDB and compares the entire final revenue map for a mixed deletion/reinsertion workload with the single-state implementation. Delete events carry the old row for foreign-key routing. Timings include local Flink startup, execution, and client collection, excluding SQL validation and input preparation.
+
+Pass a DBGEN data directory to run the same checks at another scale. For example, generate SF=0.1 with `dbgen -s 0.1` in a separate directory, then run:
+
+```sh
+./mvnw -q compile exec:exec -Dexec.args='-classpath %classpath hk.ust.zhibo.q10.PartitionedQ10Job data/sf01'
+```
 
 ## Run the Flink insert/delete stream
 

@@ -54,17 +54,23 @@ public final class PartitionedQ10Job {
                 if (reference.apply(deletion(row)).isEmpty()) throw new AssertionError("No final retraction");
             }
         }
-        for (int parallelism : new int[] {1, 2, 4}) {
+        var expected = reference.revenues();
+        var batch = BatchQ10.query(data, start);
+        for (int parallelism : new int[] {1, 2, 4, 8}) {
+            long began = System.nanoTime();
             var revenues = run(inserts, start, parallelism);
-            FlinkUpdateJob.verifyTop20(revenues, data, start, false);
+            double insertSeconds = (System.nanoTime() - began) / 1e9;
+            FlinkUpdateJob.verifyTop20(revenues, batch, false);
+            began = System.nanoTime();
             var actual = run(mixed, start, parallelism);
-            var expected = reference.revenues();
+            double mixedSeconds = (System.nanoTime() - began) / 1e9;
             if (actual.size() != expected.size() || expected.entrySet().stream().anyMatch(entry ->
                     actual.get(entry.getKey()) == null || actual.get(entry.getKey()).compareTo(entry.getValue()) != 0)) {
                 throw new AssertionError("Mixed update revenue mismatch at parallelism " + parallelism);
             }
-            System.out.printf("Partitioned Q10 OK: parallelism=%d, top20=batch, four-relation replay, %,d mixed events, %d remaining customers%n",
-                    parallelism, mixed.size(), actual.size());
+            System.out.printf(java.util.Locale.ROOT,
+                    "Partitioned Q10 OK: p=%d, %,d inserts, %,d mixed events, %d/%d customers, insert=%.2fs, mixed=%.2fs%n",
+                    parallelism, inserts.size(), mixed.size(), revenues.size(), actual.size(), insertSeconds, mixedSeconds);
         }
     }
 

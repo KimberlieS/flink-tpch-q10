@@ -46,10 +46,14 @@ public final class FlinkUpdateJob {
 
     static void verifyTop20(Map<Long, BigDecimal> revenues, Path data, LocalDate start,
                             boolean printRows) throws Exception {
+        verifyTop20(revenues, BatchQ10.query(data, start), printRows);
+    }
+
+    static void verifyTop20(Map<Long, BigDecimal> revenues, List<BatchQ10.Result> batch,
+                            boolean printRows) {
         List<Map.Entry<Long, BigDecimal>> top20 = revenues.entrySet().stream()
                 .sorted(Map.Entry.<Long, BigDecimal>comparingByValue().reversed())
                 .limit(20).toList();
-        var batch = BatchQ10.query(data, start);
         if (top20.size() != batch.size()) throw new AssertionError("Top 20 size mismatch");
         for (int rank = 0; rank < batch.size(); rank++) {
             var actual = top20.get(rank);
